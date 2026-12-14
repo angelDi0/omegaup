@@ -441,9 +441,9 @@ Gets the current system settings. Only available to system admins.
 
 ### Returns
 
-| Name       | Type                                   |
-| ---------- | -------------------------------------- |
-| `settings` | `{ ephemeralGraderEnabled: boolean; }` |
+| Name       | Type                                                              |
+| ---------- | ----------------------------------------------------------------- |
+| `settings` | `{ certificateSigner: string; ephemeralGraderEnabled: boolean; }` |
 
 ## `/api/admin/platformReportStats/`
 
@@ -549,9 +549,10 @@ Updates system settings. Temporarily available to the support team.
 
 ### Parameters
 
-| Name                       | Type         | Description | Required |
-| -------------------------- | ------------ | ----------- | -------- |
-| `ephemeral_grader_enabled` | `null\|bool` |             |          |
+| Name                       | Type           | Description | Required |
+| -------------------------- | -------------- | ----------- | -------- |
+| `certificate_signer`       | `null\|string` |             |          |
+| `ephemeral_grader_enabled` | `null\|bool`   |             |          |
 
 ### Returns
 

@@ -7,7 +7,12 @@ class AdminSystemSettingsTest extends \OmegaUp\Test\ControllerTestCase {
     public function setUp(): void {
         parent::setUp();
         \OmegaUp\DAO\SystemSettings::invalidateCache(
-            'ephemeral_grader_enabled'
+            'ephemeral_grader_enabled',
+            'certificate_signer'
+        );
+        \OmegaUp\DAO\SystemSettings::setStringSetting(
+            'certificate_signer',
+            'Sergio Márquez'
         );
     }
 
@@ -38,6 +43,10 @@ class AdminSystemSettingsTest extends \OmegaUp\Test\ControllerTestCase {
         ]));
 
         $this->assertSame('ok', $response['status']);
+        $this->assertSame(
+            'Sergio Márquez',
+            $response['settings']['certificateSigner']
+        );
         $this->assertTrue($response['settings']['ephemeralGraderEnabled']);
     }
 
@@ -81,6 +90,56 @@ class AdminSystemSettingsTest extends \OmegaUp\Test\ControllerTestCase {
             'auth_token' => $login->auth_token,
         ]));
         $this->assertTrue($response['settings']['ephemeralGraderEnabled']);
+    }
+
+    public function testUpdateSystemSettingsUpdatesCertificateSigner() {
+        [
+            'identity' => $identity,
+        ] = \OmegaUp\Test\Factories\User::createAdminUser();
+        $login = \OmegaUp\Test\ControllerTestCase::login($identity);
+
+        \OmegaUp\Controllers\Admin::apiUpdateSystemSettings(new \OmegaUp\Request([
+            'auth_token' => $login->auth_token,
+            'certificate_signer' => 'Test Signer',
+        ]));
+        $response = \OmegaUp\Controllers\Admin::apiGetSystemSettings(new \OmegaUp\Request([
+            'auth_token' => $login->auth_token,
+        ]));
+
+        $this->assertSame(
+            'Test Signer',
+            $response['settings']['certificateSigner']
+        );
+    }
+
+    public function testUpdateSystemSettingsRejectsSignerFromSupport() {
+        [
+            'identity' => $identity,
+        ] = \OmegaUp\Test\Factories\User::createSupportUser();
+        $login = \OmegaUp\Test\ControllerTestCase::login($identity);
+
+        $this->expectException(
+            \OmegaUp\Exceptions\ForbiddenAccessException::class
+        );
+        \OmegaUp\Controllers\Admin::apiUpdateSystemSettings(new \OmegaUp\Request([
+            'auth_token' => $login->auth_token,
+            'certificate_signer' => 'Not Allowed',
+        ]));
+    }
+
+    public function testUpdateSystemSettingsRejectsInvalidSigner() {
+        [
+            'identity' => $identity,
+        ] = \OmegaUp\Test\Factories\User::createAdminUser();
+        $login = \OmegaUp\Test\ControllerTestCase::login($identity);
+
+        $this->expectException(
+            \OmegaUp\Exceptions\InvalidParameterException::class
+        );
+        \OmegaUp\Controllers\Admin::apiUpdateSystemSettings(new \OmegaUp\Request([
+            'auth_token' => $login->auth_token,
+            'certificate_signer' => ' ',
+        ]));
     }
 
     public function testUpdateSystemSettingsWithoutParamIsNoOp() {

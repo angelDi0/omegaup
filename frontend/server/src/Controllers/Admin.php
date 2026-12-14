@@ -29,6 +29,7 @@ class Admin extends \OmegaUp\Controllers\Controller {
     const MAINTENANCE_MESSAGE_PT_KEY = 'maintenance_message_pt';
     const MAINTENANCE_ENABLED_KEY = 'maintenance_enabled';
     const MAINTENANCE_MESSAGE_TYPE_KEY = 'maintenance_message_type';
+    const CERTIFICATE_SIGNER_KEY = 'certificate_signer';
 
     const INFO = 0;
     const WARNING = 1;
@@ -364,7 +365,7 @@ class Admin extends \OmegaUp\Controllers\Controller {
     /**
      * Gets the current system settings. Only available to system admins.
      *
-     * @return array{settings: array{ephemeralGraderEnabled: bool}, status: string}
+     * @return array{settings: array{certificateSigner: string, ephemeralGraderEnabled: bool}, status: string}
      */
     public static function apiGetSystemSettings(\OmegaUp\Request $r): array {
         $r->ensureMainUserIdentity();
@@ -375,6 +376,10 @@ class Admin extends \OmegaUp\Controllers\Controller {
         return [
             'status' => 'ok',
             'settings' => [
+                'certificateSigner' => \OmegaUp\DAO\SystemSettings::getStringSetting(
+                    self::CERTIFICATE_SIGNER_KEY,
+                    'Sergio Márquez'
+                ),
                 'ephemeralGraderEnabled' => \OmegaUp\DAO\SystemSettings::getBooleanSetting(
                     'ephemeral_grader_enabled',
                     true
@@ -386,6 +391,7 @@ class Admin extends \OmegaUp\Controllers\Controller {
     /**
      * Updates system settings. Temporarily available to the support team.
      *
+     * @omegaup-request-param null|string $certificate_signer
      * @omegaup-request-param null|bool $ephemeral_grader_enabled
      *
      * @return array{status: string}
@@ -395,6 +401,18 @@ class Admin extends \OmegaUp\Controllers\Controller {
         // permissions of the Operations Dashboard are redefined.
         $r->ensureUserHasAdministrativeAccess();
 
+        $certificateSigner = $r->ensureOptionalString(
+            'certificate_signer',
+            validator: fn (string $signer): bool =>
+                trim($signer) !== '' && mb_strlen($signer) <= 255
+        );
+        if (
+            !is_null($certificateSigner) &&
+            !\OmegaUp\Authorization::isSystemAdmin($r->identity)
+        ) {
+            throw new \OmegaUp\Exceptions\ForbiddenAccessException();
+        }
+
         $ephemeralGraderEnabled = $r->ensureOptionalBool(
             'ephemeral_grader_enabled'
         );
@@ -402,6 +420,12 @@ class Admin extends \OmegaUp\Controllers\Controller {
             \OmegaUp\DAO\SystemSettings::setBooleanSetting(
                 'ephemeral_grader_enabled',
                 $ephemeralGraderEnabled
+            );
+        }
+        if (!is_null($certificateSigner)) {
+            \OmegaUp\DAO\SystemSettings::setStringSetting(
+                self::CERTIFICATE_SIGNER_KEY,
+                trim($certificateSigner)
             );
         }
 

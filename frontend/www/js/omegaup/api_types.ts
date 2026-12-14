@@ -5613,7 +5613,7 @@ export namespace messages {
   export type AdminGetRolesResponse = { roles: types.RoleSummary[] };
   export type AdminGetSystemSettingsRequest = { [key: string]: any };
   export type AdminGetSystemSettingsResponse = {
-    settings: { ephemeralGraderEnabled: boolean };
+    settings: { certificateSigner: string; ephemeralGraderEnabled: boolean };
   };
   export type AdminPlatformReportStatsRequest = { [key: string]: any };
   export type AdminPlatformReportStatsResponse = {
