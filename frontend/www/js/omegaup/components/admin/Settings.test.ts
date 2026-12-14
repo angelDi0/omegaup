@@ -32,6 +32,26 @@ describe('Settings.vue', () => {
     ).toBe(false);
   });
 
+  it('Should hide certificate signer without permission', () => {
+    const wrapper = mountSettings();
+
+    expect(wrapper.find('[data-certificate-signer-name]').exists()).toBe(false);
+  });
+
+  it('Should emit the new certificate signer for admins', async () => {
+    const wrapper = mountSettings({
+      canManageCertificateSigner: true,
+      certificateSigner: 'Sergio Márquez',
+    });
+
+    await wrapper.find('[data-certificate-signer-name]').setValue('New Signer');
+    await wrapper.find('form').trigger('submit');
+
+    expect(wrapper.emitted('update-certificate-signer')).toEqual([
+      ['New Signer'],
+    ]);
+  });
+
   it('Should emit the new value when the switch changes', async () => {
     const wrapper = mountSettings();
 

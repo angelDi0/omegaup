@@ -28,6 +28,7 @@ function saveMaintenance(
 OmegaUp.on('ready', () => {
   const payload = types.payloadParsers.OperationsDashboardPayload();
   const commonPayload = types.payloadParsers.CommonPayload();
+  const accessLevel = payload.accessLevel as AccessLevel;
 
   const operationsDashboard = new Vue({
     el: '#main-container',
@@ -36,6 +37,7 @@ OmegaUp.on('ready', () => {
     },
     data: () => ({
       module: getModuleFromHash(window.location.hash),
+      certificateSigner: '',
       ephemeralGraderEnabled: commonPayload.ephemeralGraderEnabled,
       maintenanceMode: payload.maintenanceMode,
       maintenanceVersion: 0,
@@ -43,8 +45,9 @@ OmegaUp.on('ready', () => {
     render: function (createElement) {
       return createElement('omegaup-admin-operations-dashboard', {
         props: {
-          accessLevel: payload.accessLevel as AccessLevel,
+          accessLevel,
           selectedModule: this.module,
+          certificateSigner: this.certificateSigner,
           ephemeralGraderEnabled: this.ephemeralGraderEnabled,
           maintenanceMode: this.maintenanceMode,
           maintenanceVersion: this.maintenanceVersion,
@@ -58,6 +61,14 @@ OmegaUp.on('ready', () => {
               .then(() => {
                 this.ephemeralGraderEnabled = value;
                 ui.success(T.ephemeralGraderUpdated);
+              })
+              .catch(ui.apiError);
+          },
+          'update-certificate-signer': (value: string) => {
+            api.Admin.updateSystemSettings({ certificate_signer: value })
+              .then(() => {
+                this.certificateSigner = value;
+                ui.success(T.certificateSignerUpdated);
               })
               .catch(ui.apiError);
           },
@@ -99,6 +110,15 @@ OmegaUp.on('ready', () => {
       });
     },
   });
+
+  if (accessLevel === AccessLevel.Admin) {
+    api.Admin.getSystemSettings()
+      .then((response) => {
+        operationsDashboard.certificateSigner =
+          response.settings.certificateSigner;
+      })
+      .catch(ui.apiError);
+  }
 
   const onHashChange = () => {
     operationsDashboard.module = getModuleFromHash(window.location.hash);

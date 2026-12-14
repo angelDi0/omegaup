@@ -7,7 +7,10 @@
     <template v-if="currentModule === AvailableModules.Settings">
       <div class="settings-sections">
         <omegaup-admin-settings
+          :can-manage-certificate-signer="canManageCertificateSigner"
+          :certificate-signer="certificateSigner"
           :ephemeral-grader-enabled="ephemeralGraderEnabled"
+          @update-certificate-signer="onUpdateCertificateSigner"
           @update-ephemeral-grader="onUpdateEphemeralGrader"
         ></omegaup-admin-settings>
         <omegaup-admin-maintenance-mode
@@ -61,6 +64,7 @@ export default class OperationsDashboard extends Vue {
   @Prop({ default: AccessLevel.Support }) accessLevel!: AccessLevel;
   @Prop({ default: AvailableModules.Home }) selectedModule!: AvailableModules;
   @Prop({ default: true }) ephemeralGraderEnabled!: boolean;
+  @Prop({ default: '' }) certificateSigner!: string;
   @Prop({
     default: () => ({
       enabled: false,
@@ -92,6 +96,14 @@ export default class OperationsDashboard extends Vue {
     return this.currentModule === AvailableModules.Settings
       ? T.omegaupTitleAdminGlobalSettings
       : '';
+  }
+
+  get canManageCertificateSigner(): boolean {
+    return this.accessLevel === AccessLevel.Admin;
+  }
+
+  onUpdateCertificateSigner(value: string): void {
+    this.$emit('update-certificate-signer', value);
   }
 
   onUpdateEphemeralGrader(value: boolean): void {

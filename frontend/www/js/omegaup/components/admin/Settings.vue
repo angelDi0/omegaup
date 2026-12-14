@@ -27,6 +27,36 @@
         </div>
       </div>
     </div>
+    <div v-if="canManageCertificateSigner" class="card mt-3">
+      <div class="card-body">
+        <h5>{{ T.certificateSignerTitle }}</h5>
+        <p class="text-muted">{{ T.certificateSignerDescription }}</p>
+        <form @submit.prevent="saveCertificateSigner">
+          <label>{{ T.certificateSignerName }}</label>
+          <div class="input-group">
+            <input
+              v-model="currentCertificateSigner"
+              :aria-label="T.certificateSignerName"
+              class="form-control"
+              data-certificate-signer-name
+              maxlength="255"
+              required
+              type="text"
+            />
+            <div class="input-group-append">
+              <button
+                class="btn btn-primary"
+                data-certificate-signer-save
+                :disabled="!currentCertificateSigner.trim()"
+                type="submit"
+              >
+                {{ T.wordsSaveChanges }}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -49,13 +79,28 @@ library.add(faLaptopCode);
 export default class Settings extends Vue {
   T = T;
 
+  @Prop({ default: false }) canManageCertificateSigner!: boolean;
+  @Prop({ default: '' }) certificateSigner!: string;
   @Prop({ default: true }) ephemeralGraderEnabled!: boolean;
 
+  currentCertificateSigner = this.certificateSigner;
   enabled = this.ephemeralGraderEnabled;
+
+  @Watch('certificateSigner')
+  onCertificateSignerChanged(value: string): void {
+    this.currentCertificateSigner = value;
+  }
 
   @Watch('enabled')
   onEnabledChanged(newValue: boolean): void {
     this.$emit('update-ephemeral-grader', newValue);
+  }
+
+  saveCertificateSigner(): void {
+    this.$emit(
+      'update-certificate-signer',
+      this.currentCertificateSigner.trim(),
+    );
   }
 }
 </script>
