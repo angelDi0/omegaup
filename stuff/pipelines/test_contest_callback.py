@@ -117,6 +117,7 @@ def test_insert_contest_certificate() -> None:
             alias=alias,
             scoreboard_url=scoreboard_url,
             ranking=ranking,
+            signer='Sergio Márquez',
         )
         callback(
             channel=channel,
@@ -130,7 +131,8 @@ def test_insert_contest_certificate() -> None:
             '''
             SELECT
                 i.username,
-                c.contest_place
+                c.contest_place,
+                c.signer
             FROM
                 Certificates c
             INNER JOIN
@@ -150,6 +152,7 @@ def test_insert_contest_certificate() -> None:
     for certificate in certificates:
         assert certificate['username'] in usernames
         assert certificate['contest_place'] == 1
+        assert certificate['signer'] == 'Sergio Márquez'
 
 
 # mypy has conflict with pytest decorations
@@ -206,6 +209,22 @@ def test_valid_structure_passes_validation() -> None:
     contest_callback.ContestsCallback._validate_structure(response)
 
 
+@pytest.mark.parametrize('signer', [123, 'x' * 256])
+def test_invalid_signer_raises_unrecoverable(signer: Any) -> None:
+    '''An invalid signer makes the message unrecoverable.'''
+    response: Any = {
+        'certificate_cutoff': 3,
+        'alias': 'x',
+        'scoreboard_url': 'abc',
+        'contest_id': 1,
+        'ranking': [],
+        'signer': signer,
+    }
+    with pytest.raises(rabbitmq_client.UnrecoverableMessageError):
+        # pylint: disable=protected-access
+        contest_callback.ContestsCallback._validate_structure(response)
+
+
 def _valid_body() -> bytes:
     '''Returns a structurally valid contest message body.'''
     return json.dumps({
@@ -222,6 +241,32 @@ def _marked_status(dbconn: Any) -> Any:
     cur = dbconn.cursor.return_value.__enter__.return_value
     cur.execute.assert_called_once()
     return cur.execute.call_args.args[1]
+
+
+@pytest.mark.parametrize('signer', [None, 'Sergio Márquez'])
+def test_callback_persists_signer(
+        mocker: pytest_mock.MockerFixture,
+        signer: Any
+) -> None:
+    '''The callback stores a signer and accepts old messages without one.'''
+    mocker.patch('database.contest.get_users_ids', return_value=[1])
+    mocker.patch('database.contest.get_contest_title', return_value='Contest')
+    dbconn = mocker.MagicMock()
+    dbconn.ping.return_value = None
+    response = json.loads(_valid_body())
+    if signer is not None:
+        response['signer'] = signer
+
+    contest_callback.ContestsCallback(dbconn=dbconn)(
+        channel=None,  # type: ignore
+        _method=None,
+        _properties=None,
+        body=json.dumps(response).encode('utf-8'),
+    )
+
+    cur = dbconn.cursor.return_value.__enter__.return_value
+    certificates = cur.executemany.call_args_list[0].args[1]
+    assert certificates[0][4] == signer
 
 
 @pytest.mark.parametrize(

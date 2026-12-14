@@ -3,7 +3,7 @@
 '''Mysql queries to generate messages for contests'''
 
 import datetime
-from typing import Dict, List, NamedTuple
+from typing import Dict, List, NamedTuple, Optional
 
 import mysql.connector
 import mysql.connector.cursor
@@ -23,6 +23,7 @@ class ContestCertificate(NamedTuple):
     scoreboard_url: str
     contest_id: int
     ranking: List[Dict[str, str]]
+    signer: Optional[str] = None
 
 
 class UserContestCertificate(NamedTuple):

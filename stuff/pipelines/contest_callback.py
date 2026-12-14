@@ -79,6 +79,7 @@ class Certificate:
     contest_id: int
     verification_code: str
     contest_place: Optional[int]
+    signer: Optional[str]
     username: str
 
 
@@ -165,6 +166,7 @@ class ContestsCallback:
                 contest_id=contest.contest_id,
                 verification_code=generate_contest_code(),
                 contest_place=contest_place,
+                signer=contest.signer,
                 username=user_ranking.username
             ))
             usernames.append(user_ranking.username)
@@ -240,9 +242,11 @@ class ContestsCallback:
                             `certificate_type`,
                             `contest_id`,
                             `verification_code`,
-                            `contest_place`)
+                            `contest_place`,
+                            `signer`)
                     SELECT
                         `identity_id`,
+                        %s,
                         %s,
                         %s,
                         %s,
@@ -340,6 +344,12 @@ class ContestsCallback:
         if not isinstance(response['ranking'], list):
             raise rabbitmq_client.UnrecoverableMessageError(
                 "Message field 'ranking' is not a list"
+            )
+        signer = response.get('signer')
+        if signer is not None and (
+                not isinstance(signer, str) or len(signer) > 255):
+            raise rabbitmq_client.UnrecoverableMessageError(
+                "Message field 'signer' is invalid"
             )
 
     def _mark_status(self, contest_id: int, status: str) -> None:
