@@ -94,6 +94,10 @@ class CertificatesTest extends \OmegaUp\Test\ControllerTestCase {
         );
 
         //Send the message to RabbitMQ using the API
+        \OmegaUp\DAO\SystemSettings::setStringSetting(
+            'certificate_signer',
+            'Test Signer'
+        );
         $loginIdentity = self::login($certificateGenerator);
         $response = \OmegaUp\Controllers\Certificate::apiGenerateContestCertificates(
             new \OmegaUp\Request([
@@ -144,6 +148,7 @@ class CertificatesTest extends \OmegaUp\Test\ControllerTestCase {
                 $contestData['contest']->contest_id,
                 $certificate->contest_id
             );
+            $this->assertSame('Test Signer', $certificate->signer);
 
             $identity = \OmegaUp\DAO\Identities::getByPK(
                 $certificate->identity_id
