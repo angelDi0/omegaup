@@ -36,6 +36,7 @@ class Certificate extends \OmegaUp\Controllers\Controller {
     const CERTIFICATE_PDF_DESCRIPTION_Y = 132;
     const CERTIFICATE_PDF_VERIFICATION_CODE_Y = 192;
     const CERTIFICATE_PDF_VERIFICATION_LINK_Y = 197;
+    const CERTIFICATE_SIGNER_SETTING_KEY = 'certificate_signer';
 
     /**
      * @return array{templateProperties: array{payload: CertificateDetailsPayload, title: \OmegaUp\TranslationString}, entrypoint: string}
@@ -682,6 +683,10 @@ class Certificate extends \OmegaUp\Controllers\Controller {
             'scoreboard_url' => $contestExtraInformation['scoreboard_url'],
             'contest_id' => $contestExtraInformation['contest_id'],
             'ranking' => $ranking,
+            'signer' => \OmegaUp\DAO\SystemSettings::getStringSetting(
+                self::CERTIFICATE_SIGNER_SETTING_KEY,
+                'Sergio Márquez'
+            ),
         ];
         $messageJSON = json_encode($messageArray);
         $message = new \PhpAmqpLib\Message\AMQPMessage(
